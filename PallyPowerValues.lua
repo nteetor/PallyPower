@@ -31,10 +31,10 @@ PALLYPOWER_DEFAULT_VALUES = {
 		},
 		border = "Blizzard Tooltip",
 		buffscale = 0.90,
-		cBuffNeedAll = {r = 1.0, g = 0.0, b = 0.0, t = 0.5},
-		cBuffNeedSome = {r = 1.0, g = 1.0, b = 0.5, t = 0.5},
-		cBuffNeedSpecial = {r = 0.0, g = 0.0, b = 1.0, t = 0.5},
-		cBuffGood = {r = 0.0, g = 0.7, b = 0.0, t = 0.5},
+		cBuffNeedAll = {r = 0.988, g = 0.306, b = 0.165, t = 0.5}, -- HoloUI: #fc4e2a
+		cBuffNeedSome = {r = 0.992, g = 0.553, b = 0.235, t = 0.5}, -- HoloUI: #fd8d3c
+		cBuffNeedSpecial = {r = 0.173, g = 0.498, b = 0.722, t = 0.5}, -- HoloUI: #2c7fb8
+		cBuffGood = {r = 0.631, g = 0.855, b = 0.706, t = 0.5}, -- HoloUI: #a1dab4
 		configscale = 0.90,
 		display = {
 			buffDuration = true,
@@ -93,10 +93,10 @@ PALLYPOWER_OTHER_VALUES = {
 		},
 		border = "Blizzard Tooltip",
 		buffscale = 0.90,
-		cBuffNeedAll = {r = 1.0, g = 0.0, b = 0.0, t = 0.5},
-		cBuffNeedSome = {r = 1.0, g = 1.0, b = 0.5, t = 0.5},
-		cBuffNeedSpecial = {r = 0.0, g = 0.0, b = 1.0, t = 0.5},
-		cBuffGood = {r = 0.0, g = 0.7, b = 0.0, t = 0.5},
+		cBuffNeedAll = {r = 0.988, g = 0.306, b = 0.165, t = 0.5}, -- HoloUI: #fc4e2a
+		cBuffNeedSome = {r = 0.992, g = 0.553, b = 0.235, t = 0.5}, -- HoloUI: #fd8d3c
+		cBuffNeedSpecial = {r = 0.173, g = 0.498, b = 0.722, t = 0.5}, -- HoloUI: #2c7fb8
+		cBuffGood = {r = 0.631, g = 0.855, b = 0.706, t = 0.5}, -- HoloUI: #a1dab4
 		configscale = 0.90,
 		display = {
 			buffDuration = false,
