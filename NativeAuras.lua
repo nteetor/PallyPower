@@ -250,6 +250,23 @@ function NativeAuras:HasPlayerStatus(source)
     return display and display.statusActive or false
 end
 
+-- HoloUI fix (2026-11-29): a skin with no background texture, such as "None",
+-- leaves the backdrop's Center inside the border, 8 px short of every edge,
+-- and gives no texture to copy. Its tiles get a flat texture instead, anchored
+-- to the button just inside the border.
+local FLAT_TILE = "Interface\\Buttons\\WHITE8X8"
+local TILE_INSET = 3
+
+local function anchorTile(texture, parent, skin)
+    texture:ClearAllPoints()
+    if skin then
+        texture:SetAllPoints(parent.Center)
+    else
+        texture:SetPoint("TOPLEFT", parent, "TOPLEFT", TILE_INSET, -TILE_INSET)
+        texture:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -TILE_INSET, TILE_INSET)
+    end
+end
+
 local function updatePlayerStatus(display, source)
     if not display.base then return end
     local missing, good = playerStatus[source], PallyPower.opt.cBuffGood
@@ -257,33 +274,67 @@ local function updatePlayerStatus(display, source)
     local center = parent.Center
     -- The selected skin contributes its own shading/alpha. A white texture
     -- with identical RGB values can look much brighter than the original tile.
-    local skin = parent.backdropInfo.bgFile
+    local skin = parent.backdropInfo and parent.backdropInfo.bgFile
     local ulx, uly, _, lly, urx = center:GetTexCoord()
     local asset = display.asset
-    local skinChanged = not asset or asset.asset ~= skin
-        or asset.texCoords.left ~= ulx or asset.texCoords.right ~= urx
-        or asset.texCoords.top ~= uly or asset.texCoords.bottom ~= lly
+    local coords = display.coords
+    local skinChanged = not asset or display.skin ~= (skin or false)
+        or coords.left ~= ulx or coords.right ~= urx
+        or coords.top ~= uly or coords.bottom ~= lly
     if skinChanged then
-        display.base:SetTexture(center:GetTexture())
-        display.base:SetTexCoord(center:GetTexCoord())
-        display.base:SetHorizTile(center:GetHorizTile())
-        display.base:SetVertTile(center:GetVertTile())
-        asset = {asset = skin, texCoords = {left = ulx, right = urx, top = uly, bottom = lly}}
+        local texCoords = {left = ulx, right = urx, top = uly, bottom = lly}
+        display.skin, display.coords = skin or false, texCoords
+        if skin then
+            display.base:SetTexture(center:GetTexture())
+            display.base:SetTexCoord(center:GetTexCoord())
+            display.base:SetHorizTile(center:GetHorizTile())
+            display.base:SetVertTile(center:GetVertTile())
+            asset = {asset = skin, texCoords = texCoords}
+        else
+            display.base:SetTexture(FLAT_TILE)
+            display.base:SetTexCoord(0, 1, 0, 1)
+            display.base:SetHorizTile(false)
+            display.base:SetVertTile(false)
+            asset = {asset = FLAT_TILE}
+        end
         display.asset = asset
+        anchorTile(display.base, parent, skin)
+        if display.background then anchorTile(display.background, parent, skin) end
     end
     display.base:SetVertexColor(missing.r, missing.g, missing.b, missing.t)
     if skinChanged or display.goodR ~= good.r or display.goodG ~= good.g or display.goodB ~= good.b then
-        if display.goodR then display.frame:RemoveDispelTypeTexture(display.background) end
-        local assets, colors = {}, {}
-        local color = CreateColor(good.r, good.g, good.b, 1)
-        for _, kind in ipairs({"None", "Magic", "Curse", "Disease", "Poison", "Enrage", "Bleed"}) do
-            assets[kind], colors[kind] = asset, color
+        -- HoloUI fix (2026-11-29): the client rejects an asset it can't use ("bad
+        -- argument ... customDispelAssetMap,asset"), as it did the missing texture
+        -- of a skin with no background. Uncaught, that error stopped every button
+        -- refresh partway. Try the skin, then a flat white tile, which the
+        -- "missing" tile below it then matches; remove only a texture that was
+        -- added.
+        if display.dispelAdded then
+            pcall(display.frame.RemoveDispelTypeTexture, display.frame, display.background)
+            display.dispelAdded = false
         end
-        display.frame:AddDispelTypeTexture(display.background, {
-            showAlways = true,
-            style = Enum.CustomAuraButtonDispelTypeTextureStyle.CustomAsset,
-            customDispelAssetMap = assets, customDispelColorMap = colors,
-        })
+        local color = CreateColor(good.r, good.g, good.b, 1)
+        local function options(tileAsset)
+            local assets, colors = {}, {}
+            for _, kind in ipairs({"None", "Magic", "Curse", "Disease", "Poison", "Enrage", "Bleed"}) do
+                assets[kind], colors[kind] = tileAsset, color
+            end
+            return {
+                showAlways = true,
+                style = Enum.CustomAuraButtonDispelTypeTextureStyle.CustomAsset,
+                customDispelAssetMap = assets, customDispelColorMap = colors,
+            }
+        end
+        local added = pcall(display.frame.AddDispelTypeTexture, display.frame, display.background, options(asset))
+        if not added then
+            added = pcall(display.frame.AddDispelTypeTexture, display.frame, display.background,
+                options({asset = "Interface\\Buttons\\WHITE8X8"}))
+            display.base:SetTexture("Interface\\Buttons\\WHITE8X8")
+            display.base:SetTexCoord(0, 1, 0, 1)
+            display.base:SetHorizTile(false)
+            display.base:SetVertTile(false)
+        end
+        display.dispelAdded = added
         display.goodR, display.goodG, display.goodB = good.r, good.g, good.b
     end
     local shown = source:IsShown()
